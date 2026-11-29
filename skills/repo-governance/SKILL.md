@@ -1,91 +1,123 @@
 ---
 name: repo-governance
-description: Writes the five documents an agent needs in a repository — an index, a collaboration guide, review rules, decisions and postmortems — and keeps them true. Use when a repo has no such docs, a partial or stale set, or an entry that claims a harness it does not have.
+description: Bootstraps a repository's agent docs — an index, a contributing guide, and empty shells for ADRs, review checks and postmortems — then hands each shell to its own skill. Use when a repo has none of these, a partial set, or stale ones.
 ---
 
 # Repo Governance
 
-One run. Five files. Then the repository runs itself.
-
-This is a reference, not a compliance checklist: every rule below names why it exists, and the run reports what it skipped.
+One run writes what a repository needs before any work starts: where things are,
+how to work, and the three empty places where experience will accumulate. Then
+it stops; filling those places is each skill's job.
 
 ## What it writes
 
-| File | Job | One rule |
+| File | Job | Who fills it later |
 | --- | --- | --- |
-| `AGENTS.md` | Index: what the repo is, the commands, one row per module, routes to the four documents, the smallest-complete-change rule, what needs the owner. | It points; it does not explain. |
-| `docs/COLLAB.md` | Which branch a change kind takes, how to develop, how to commit and open a PR. | One branch, one kind. |
-| `docs/REVIEW.md` | What a reviewer checks, by change kind. | Every row cites `D-###`, `P-###` or an issue. |
-| `docs/DECISIONS.md` | Settled choices: what, why, what it forbids, who, when. | Append-only. |
-| `docs/POSTMORTEMS.md` | What broke, why, which layer, and the review row it produced. | No row, no entry. |
+| `AGENTS.md` | Index: what the repo is, the commands, one row per module with its docs and its ADRs, routes, what needs the owner. | This skill only. |
+| `docs/CONTRIBUTING.md` | Which branch a change kind takes, how to develop, how to commit, how to open a PR. | This skill only. |
+| `docs/adr/README.md` | What an ADR is here, the status vocabulary, the index, how to add one. | The **adr** skill. |
+| `docs/REVIEW.md` | The checks a review runs, one row each. Starts empty. | The **postmortem** skill and the **review** skill. |
+| `docs/POSTMORTEMS.md` | Header and the entry shape. Starts empty. | The **postmortem** skill. |
 
-Modules keep their own docs and index: an existing `README.md`, `AGENTS.md` or `docs/modules/<module>.md`. `AGENTS.md` only points at them.
+Empty is a valid, honest state. Do not seed rows to make the files look used.
+
+### The shells
+
+Copy three files, unchanged:
+
+- `docs/adr/README.md` — copy the `adr` skill's `templates/README.md` (hub,
+  statuses, index, rules). Without that skill installed, write a title, one
+  paragraph, the six statuses, and an empty index table
+  `| # | Decision | Status | Owner | Date |`.
+- `docs/adr/_template.md` — copy the `adr` skill's `templates/ADR.md`.
+- `scripts/adr` — copy the `adr` skill's `scripts/adr.mjs` and `chmod +x` (Node
+  ESM, no build step). It is the one script this harness adds: it numbers ADRs and
+  answers "which code does this decision govern" and "which decisions govern this
+  file".
+- `templates/REVIEW.md` → `docs/REVIEW.md` — the checks table, empty.
+- `templates/POSTMORTEMS.md` → `docs/POSTMORTEMS.md` — the header, empty.
+
+Empty is honest. Do not seed rows to make a file look used.
 
 ## Read this much
 
-This file. A template only while you write that file. Nothing else in this skill.
+This file. A template only while you write that file.
 
 ## Process
 
-### 1. Survey the repository
+### 1. Survey
 
 ```bash
 ls
 git log --oneline -30
 git branch -a && git tag --sort=-v:refname | head -5
 ls .github/workflows .gitlab-ci.yml Makefile justfile 2>/dev/null
-grep -rl "CONTRIBUTING\|CODE_OF_CONDUCT" . --include='*.md' 2>/dev/null | head
 ```
 
-Record: stack and package manager, install/test/build/lint commands (run them), the branch that ships, the modules and where each one's docs live, owner gates, and what already documents this repo.
+Record: stack and package manager; install/test/build/lint commands (run them);
+the branch that ships; the modules and where each module's docs live; what needs
+the owner; which of the five files already exist.
 
-**Done when** every fact is a command you ran or a file you read — not an assumption.
+**Done when** every fact is a command you ran or a file you read.
 
 ### 2. Pick the size
 
-- **No history yet** (few commits, no CI): write all five, each short. Zero postmortems is a valid result; write `None yet — add one after the first regression.`
-- **Some history**: same five; mine up to five incidents from the last 90 days.
-- **Already has docs**: keep them. Add the missing ones, point `AGENTS.md` at what exists, and never move a file without the owner.
+- No history: write all five, each short.
+- Some history: same five; if the docs already exist, keep them and fill gaps.
+- Existing docs of another shape: keep them where they are, point `AGENTS.md` at
+  them, and write only what is missing.
 
-A sixth file needs the failure mode it catches. Say which, in the report.
+A sixth file needs the failure mode it catches. Name it in the report.
 
 ### 3. Write in this order
 
-`COLLAB.md` → `REVIEW.md` → `DECISIONS.md` → `POSTMORTEMS.md` → `AGENTS.md` last, so the index only points at what exists.
+`CONTRIBUTING.md` → `docs/adr/README.md` → `docs/REVIEW.md` →
+`docs/POSTMORTEMS.md` → `AGENTS.md` last, so the index only points at files that
+exist.
 
-### 4. Fill real facts
+### 4. Fill facts, not ceremony
 
-- Run every command before writing it. A command that fails stays out, or is written as a known red with the failure.
-- A branch model comes from CI, branch protection or the owner. If none says, ask once; do not invent one.
-- A decision needs an owner and a date. If you cannot name them, it is not a decision — it is your preference.
-- A postmortem needs a commit, issue or incident, plus the layer: process, code, permissions, docs. The layer decides the fix: a gate, a test, a constraint, a sentence.
-- Branch and commit rules, review rows and decisions are the owner's, not yours. Ask.
+- Run every command before writing it. A command that fails stays out, or is
+  written as a known red with the failure.
+- The branch model comes from CI, branch protection or the owner. If none says,
+  ask once; do not invent one.
+- `AGENTS.md` points and does not explain: module facts live in module docs.
+- Two hops: from `AGENTS.md`, through one module's docs, a reader reaches the
+  file to change.
 
 ### 5. Validate
 
-- From `AGENTS.md`, through one module's docs, a reader reaches the file to change. Two hops, not three.
-- Every row in `REVIEW.md` cites a source.
-- Every postmortem names a review row.
-- No `FILL` block and no unfilled `<PROJECT>`, `<module>` or `<command>` left; branch
-  patterns like `fix/<slug>` keep their shape.
-- Commands run from the repo root as written.
-- Run the whole thing again: it reports `already current` and writes nothing.
+- Every path named in `AGENTS.md` exists; two hops to a file.
+- No `FILL` and no unfilled `<PROJECT>`/`<module>`/`<command>`; branch patterns
+  like `fix/<slug>` keep their shape.
+- Commands run as written, and the three shells are empty.
+- Running again reports `already current` and writes nothing.
 
 ### 6. Report
 
-State what you detected, which files you wrote or kept, which postmortems and decisions came from evidence, what you could not verify, and which files you deliberately skipped with the reason.
+What you detected, what you wrote or kept, what you deliberately skipped and why,
+and which facts you could not verify.
 
 ## Rules
 
-- **Five files.** No nightly job, no verify script, no per-project skills. If the repo already has one of those, point at it instead of replacing it.
-- **No invented facts.** Unknown branch model, unknown owner, unknown command: ask, or write `TODO` and say so in the report. Never fill it with a plausible default.
-- **No numbers.** No budgets, no hit rates, no saved-percentage. Length is controlled by promotion: a rule that becomes a test leaves the postmortem, and a row that catches nothing is deleted.
-- **Idempotent.** A stamp, not a diff: `<!-- repo-governance: v3 -->` under the title. A second run with the same stamp changes nothing.
+- No invented facts: unknown branch model, owner or command → ask, or `TODO`.
+- No numbers: no budgets, no hit rates, no saved percentages.
+- Idempotent: a stamp, not a diff — `<!-- repo-governance: v3 -->` under the title.
+- Do not write what the other three skills own. If a repo already has ADRs,
+  postmortems or review checks, keep them and point at them.
+- Five documents, plus `docs/adr/_template.md` and `scripts/adr`. No nightly job,
+  no verify script, no per-project skills.
 
 ## Legacy layouts
 
-A repository written by an earlier draft may carry `docs/subsystems/`, `docs/code-standards.md`, `LESSONS.md`, `scripts/verify.sh` or project skills. Do not delete them. Map and keep: subsystem pages are module docs, `code-standards.md` becomes `REVIEW.md`, `LESSONS.md` becomes `POSTMORTEMS.md`, and the extra scripts stay where they are and get a pointer. Report what moved.
+An earlier draft wrote `docs/subsystems/`, `docs/code-standards.md`, `LESSONS.md`,
+`docs/DECISIONS.md`, `scripts/verify.sh` or project skills. Do not delete them.
+Subsystem pages are module docs; `code-standards.md` becomes review checks;
+`DECISIONS.md` becomes `docs/adr/`; `LESSONS.md` becomes `docs/POSTMORTEMS.md`.
+Report what moved.
 
 ## Stop and ask
 
-Before: reversing a decision; changing CI, release scripts, permissions or secrets; changing the branch model; deleting or moving an existing document; an irreversible migration; publishing, spending, contacting users, or making a public claim.
+Before: reversing a decision; changing CI, release scripts, permissions, secrets
+or the branch model; deleting or moving a document; an irreversible migration;
+publishing, spending, contacting users or making a public claim.

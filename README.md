@@ -1,9 +1,14 @@
 # Agent Skills
 
-[![skills.sh](https://skills.sh/b/QinYangWang/skills)](https://skills.sh/QinYangWang/skills)
+Four skills for agents that do real work in real repositories. Each fires at one
+moment, and none of them knows more than it needs.
 
-One skill: **repo-governance** — it writes the five documents an agent needs in a
-repository, then leaves the repository alone.
+| Skill | Moment | Writes |
+| --- | --- | --- |
+| **[repo-governance](./skills/repo-governance/SKILL.md)** | A repository has no agent docs, or stale ones | `AGENTS.md`, `docs/CONTRIBUTING.md`, and empty shells for ADRs, review checks and postmortems |
+| **[review](./skills/review/SKILL.md)** | Before a merge, and once a week or per release | Nothing — it reports, with evidence |
+| **[adr](./skills/adr/SKILL.md)** | The user asks to record a decision, and it is one | A one-page ADR (MADR shape, Y-statement summary), its review check, and `scripts/adr` to create one and find the code it governs |
+| **[postmortem](./skills/postmortem/SKILL.md)** | Something was fixed twice, reverted, or hot-fixed | One entry, plus the check that now catches it |
 
 ## Install
 
@@ -11,7 +16,7 @@ repository, then leaves the repository alone.
 npx skills add QinYangWang/skills -g
 ```
 
-Choose `repo-governance` for your agent. To list first:
+Choose the skills you want. To list first:
 
 ```bash
 npx skills add QinYangWang/skills --list
@@ -19,73 +24,81 @@ npx skills add QinYangWang/skills --list
 
 While developing locally, use `npx skills add ./ -g`.
 
-## What it writes
+### Pi
 
-| File | Job |
+```bash
+pi install git:github.com/QinYangWang/skills
+```
+
+The package ships the four skills plus four slash commands, so none of them has
+to be recognised from a phrase:
+
+| Command | What it does |
 | --- | --- |
-| `AGENTS.md` | Index: what the repo is, the commands, one row per module, routes to the four documents, what needs the owner. |
-| `docs/COLLAB.md` | Which branch a change kind takes, how to develop, how to commit and open a PR. |
-| `docs/REVIEW.md` | What a reviewer checks, by change kind, every row traced to a decision or a postmortem. |
-| `docs/DECISIONS.md` | Settled choices: what, why, what it forbids, who, when. Append-only. |
-| `docs/POSTMORTEMS.md` | What broke, why, which layer, and the review row it produced. |
+| `/repo-governance` | write this repository's agent docs and empty ADR / review / postmortem shells |
+| `/review` | code review against ADRs and recorded checks, or a period review of a range |
+| `/adr` | record a decision as an ADR — explicit by design |
+| `/postmortem` | turn a repeat mistake into the check that catches it |
 
-Modules keep their own docs and index; the entry only points at them. Two hops
-from `AGENTS.md` to the file you change.
+`pi` reads `skills/` from `package.json` (`pi.skills`); the extension in `pi/`
+only adds the commands. Without Pi, nothing changes for the other agents.
 
-## Why five files
-
-An agent-maintained repo fails in predictable ways: the fix covers the screenshot
-but not the class, the new test passes on the old code, the full suite was never
-run, the commit says "tests passed" without saying what ran, and the same
-mistake returns a month later.
-
-Five documents answer those, in the order a change meets them: where things are,
-how to work, what a reviewer checks, what is already settled, and what has gone
-wrong before. A sixth file needs the failure mode it catches.
-
-The skill itself is 89 lines and five templates; it carries no process library,
-no budgets and no metrics. Reading it costs a minute, which is the only way a
-governance skill pays for itself.
-
-## Use
+## How they fit
 
 ```
-/skill:repo-governance
+repo-governance  bootstraps: index, contributing, three empty shells
+        │
+        ├── adr          a settled choice  ──▶ docs/adr/NNNN.md ──▶ one review check
+        ├── postmortem   a repeat mistake  ──▶ one entry        ──▶ one review check
+        └── review       reads ADRs + checks + lint, and the commit range
 ```
 
-It surveys the repository, writes or keeps the five documents, fills them with
-commands it actually ran and incidents it actually found, and reports what it
-skipped and why. Running it again on the same repo changes nothing.
+A rule enters the repository once: as a decision, or as the lesson of a mistake.
+Either way it becomes a check the review runs — a rule only prose can enforce is
+a rule nobody runs.
 
-A repository written by an earlier draft keeps its extra files: subsystem pages
-become module docs, `code-standards.md` becomes `REVIEW.md`, `LESSONS.md`
-becomes `POSTMORTEMS.md`.
+Two conventions make the links findable without a tool:
+
+- each ADR declares the files it governs in `Applies to`, and each module page
+  names the ADRs that govern it, so an agent meets the decision before editing;
+- every postmortem names the review row it produced, so a check always has a
+  past incident behind it.
 
 ## Design rules
 
 - **Index, not manual.** `AGENTS.md` points; module facts live in module docs.
-- **Every review row has a source.** A rule nobody's mistake or decision
-  produced is generic advice and is deleted.
-- **Every postmortem has a review row.** Otherwise it is a story.
-- **No invented facts.** Unknown commands, branches, owners and incidents are
-  asked or marked `TODO`, never filled with a plausible default.
-- **No numbers.** No budgets, no hit rates, no saved percentages. Promotion and
-  deletion control length.
+  Two hops to the file you change.
+- **Evidence or nothing.** A review finding is a command and its output. A
+  postmortem is a commit or an issue. A decision is an owner and a date.
+- **No numbers.** No budgets, no hit rates, no saved percentages. Counts of what
+  happened are fine; estimates are not.
+- **Docs last.** Try architecture, then types, then lint, then a test; write prose
+  for what code cannot show.
 - **Idempotent.** A stamp, not a diff.
-- **Portable.** Markdown only; no runtime dependency.
+- **Portable.** Markdown only, no runtime dependency.
 
 ## Repository layout
 
 ```
 skills/
-└── repo-governance/
-    ├── SKILL.md
-    └── templates/
-        ├── AGENTS.md
-        ├── COLLAB.md
-        ├── REVIEW.md
-        ├── DECISIONS.md
-        └── POSTMORTEMS.md
+├── repo-governance/
+│   ├── SKILL.md
+│   └── templates/
+│       ├── AGENTS.md
+│       └── CONTRIBUTING.md
+├── review/
+│   └── SKILL.md
+├── adr/
+│   ├── SKILL.md
+│   ├── scripts/
+│   │   └── adr.mjs
+│   └── templates/
+│       ├── README.md
+│       ├── ADR.md
+│       ├── ADR-0001-example-session-table.md
+│       └── ADR-0002-example-signed-cookies.md
+└── postmortem/
+    └── SKILL.md
 ```
 
 ## License
