@@ -31,12 +31,13 @@ and the risk.
 ## Modules
 
 Each module owns its docs and index; this table only points at them. Two hops:
-this row, the module's docs, the file.
+this row, the module's docs, the file. The `ADRs` column is the decisions that
+module answers to — `—` when none does, never blank.
 
-| Module | What it owns | Docs |
-| --- | --- | --- |
-| `<module>` | <one line> | `<module>/README.md` or `docs/modules/<module>.md` |
-| `<module>` | <one line> | `—` |
+| Module | What it owns | Docs | ADRs |
+| --- | --- | --- | --- |
+| `<module>` | <one line> | `<module>/README.md` or `docs/modules/<module>.md` | `ADR-0002`, `ADR-0005` |
+| `<module>` | <one line> | `—` | `—` |
 
 ## Commands
 
@@ -47,16 +48,19 @@ this row, the module's docs, the file.
 | Build | `<command>` |
 | Lint | `<command or none>` |
 
-## Documents
+## Documents and skills
 
-| When | Read |
+| When | Read or run |
 | --- | --- |
-| Starting a change | [`docs/COLLAB.md`](docs/COLLAB.md) — branch, commit, PR |
-| Before merging | [`docs/REVIEW.md`](docs/REVIEW.md) — what a reviewer checks |
-| A decision that looks settled | [`docs/DECISIONS.md`](docs/DECISIONS.md) — do not reverse one |
+| Starting a change | [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) — branch, commit, PR |
+| Before editing a module | its `ADRs` above, then those files — a decision that names no file still binds behaviour |
+| Before merging | `review` skill — checks the diff against ADRs, checks and lint |
+| A choice looks settled, or is being re-argued | [`docs/adr/`](docs/adr/) — do not reverse one; the `adr` skill writes a new one when you ask it to |
 | "This broke before" | [`docs/POSTMORTEMS.md`](docs/POSTMORTEMS.md) — grep the module or the symptom |
+| Something went wrong twice | `postmortem` skill — turns it into a check |
+| Every week or release | `review` skill, period mode — finds the repeats |
 
 ## Needs the owner
 
 - `<paths: secrets, release scripts, migrations, live data>`
-- Anything under "Stop and ask" in the collaboration guide.
+- Anything under "Stop and ask" in the contributing guide.
