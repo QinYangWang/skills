@@ -1,34 +1,26 @@
 {
   "name": "qinyangwang-skills",
   "version": "0.1.0",
-  "description": "Agent skills for real repositories: a governable harness, code and period review, ADRs, and postmortems.",
+  "description": "Portable agent skills for real repositories, centered on rigorous tomato-mode engineering workflows.",
   "license": "MIT",
   "type": "module",
   "keywords": [
-    "pi-package",
-    "pi",
     "skills",
     "agent-skills",
-    "adr",
+    "tomato",
     "code-review",
-    "postmortem"
+    "verification",
+    "workflows"
   ],
   "files": [
     "skills/",
-    "pi/",
-    "!pi/*.test.js",
+    "docs/",
     "README.md",
-    "LICENSE"
+    "README.zh-CN.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
-  "pi": {
-    "extensions": [
-      "./pi/index.js"
-    ],
-    "skills": [
-      "./skills"
-    ]
-  },
   "scripts": {
-    "test": "node --test pi/"
+    "test": "node scripts/validate-skills.mjs"
   }
 }
